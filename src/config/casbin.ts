@@ -6,7 +6,6 @@ import { logger } from './logger';
 
 let enforcer: Enforcer | null = null;
 
-// Policy গুলো DB তে (casbin_rule টেবিলে) সংরক্ষিত হয়
 const POLICIES: string[][] = [
     ['guest', 'registrations', 'read'],
     ['admin', 'registrations', 'create'],
@@ -14,7 +13,6 @@ const POLICIES: string[][] = [
     ['admin', 'registrations', 'delete'],
 ];
 
-// role hierarchy: user guest এর সব পারে, admin user এর সব পারে
 const ROLE_LINKS: string[][] = [
     ['user', 'guest'],
     ['admin', 'user'],
@@ -30,7 +28,6 @@ export async function initEnforcer(): Promise<Enforcer> {
         adapter,
     );
 
-    // আগে থেকে থাকলে addPolicy false দেয়, তাই বারবার চালালেও সমস্যা নেই
     for (const policy of POLICIES) {
         await instance.addPolicy(...policy);
     }
