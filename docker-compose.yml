@@ -1,19 +1,15 @@
 name: event-tracker-backend
 
 services:
-  # ---------------- PostgreSQL ----------------
   db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-eventuser}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eventpass}
+      POSTGRES_USER: ${POSTGRES_USER:-ahsan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ahsanaann}
       POSTGRES_DB: ${POSTGRES_DB:-event_tracker}
     volumes:
-      # Data survives container restarts
       - pgdata:/var/lib/postgresql/data
-      # Runs ONLY the first time the volume is empty. Tables are owned by POSTGRES_USER,
-      # so the "permission denied for table" problem cannot happen here.
       - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -21,19 +17,17 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - backend-internal # private: the frontend can NOT reach the database
+      - backend-internal
 
-  # ---------------- Express API ----------------
   backend:
     build: .
     restart: unless-stopped
     depends_on:
       db:
-        condition: service_healthy # wait until PostgreSQL accepts connections
+        condition: service_healthy
     environment:
-      PORT: 3000
-      # Host is "db" (the service name), NOT localhost. Inside a container, localhost = itself.
-      DATABASE_URL: postgresql://${POSTGRES_USER:-eventuser}:${POSTGRES_PASSWORD:-eventpass}@db:5432/${POSTGRES_DB:-event_tracker}
+      PORT: 3002
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ahsan}:${POSTGRES_PASSWORD:-ahsanaann}@db:5432/${POSTGRES_DB:-event_tracker}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the .env file}
       JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-86400}
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -42,9 +36,9 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
-      - "3000:3000" # lets you test with curl/Postman from your computer
+      - "3002:3002"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -53,11 +47,10 @@ services:
       backend-internal:
       event-tracker-net:
         aliases:
-          - backend # the frontend reaches this container at http://backend:3000
+          - backend 
 
 networks:
   backend-internal:
-  # Shared network, created once by hand: docker network create event-tracker-net
   event-tracker-net:
     external: true
 

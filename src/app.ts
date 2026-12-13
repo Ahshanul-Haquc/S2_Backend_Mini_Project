@@ -20,7 +20,7 @@ export function createApp(): Express {
     app.use('/api/registrations', registrationRoutes);
 
     app.use(notFoundHandler);
-    app.use(errorHandler); // সবার শেষে
+    app.use(errorHandler);
 
     return app;
 }
