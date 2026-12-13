@@ -8,7 +8,6 @@ import { isUniqueViolation } from '../../utils/pgErrors';
 import { authRepo } from './auth.repo';
 import { AuthResult, LoginInput, RegisterInput, TokenPayload, User } from './auth.types';
 
-// jwt.verify এর ফল string | JwtPayload, তাই type guard দিয়ে সংকুচিত করি
 const isTokenPayload = (value: unknown): value is TokenPayload =>
     typeof value === 'object' &&
     value !== null &&
@@ -37,7 +36,6 @@ class AuthService {
             logger.info('User registered', { traceId, userId: user.id });
             return { user, token: this.signToken(user) };
         } catch (err) {
-            // দুটো request একসাথে এলে উপরের check ফাঁকি দিতে পারে, তাই DB constraint এও ধরি
             if (isUniqueViolation(err)) {
                 throw new AppError(409, 'Email is already registered');
             }
@@ -53,7 +51,6 @@ class AuthService {
 
         if (!record || !passwordOk) {
             logger.warn('Failed login attempt', { traceId, email: input.email });
-            // কোনটা ভুল তা বলা হয় না (security)
             throw new AppError(401, 'Invalid email or password');
         }
 
