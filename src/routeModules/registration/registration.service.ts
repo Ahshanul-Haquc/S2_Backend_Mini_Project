@@ -49,6 +49,9 @@ class RegistrationService {
             const created = await withTransaction((client) =>
                 registrationRepo.insert(client, record),
             );
+
+            await redisClient.del("events:all"); // Invalidate cache after creating a new registration
+
             logger.info('Registration created', {
                 traceId,
                 id: created.id,
@@ -73,6 +76,7 @@ class RegistrationService {
                 if (!row) {
                     throw new AppError(404, 'Registration not found');
                 }
+                await redisClient.del("events:all"); 
                 return row;
             });
             logger.info('Registration updated', { traceId, id });
@@ -92,6 +96,7 @@ class RegistrationService {
                 throw new AppError(404, 'Registration not found');
             }
         });
+        await redisClient.del("events:all"); 
         logger.info('Registration deleted', { traceId, id });
     }
 
