@@ -3,6 +3,7 @@ import { logger } from '../../config/logger';
 import { AppError } from '../../errors/AppError';
 import { isUniqueViolation } from '../../utils/pgErrors';
 import { registrationRepo } from './registration.repo';
+import redisClient from '../../config/redis';
 import {
     CATEGORY_FEE,
     Category,
@@ -13,7 +14,21 @@ import {
 
 class RegistrationService {
     async getAll(category: Category | null, traceId: string): Promise<Registration[]> {
+        const cashedEventList = await redisClient.get("events:all");
+
+        if (cashedEventList) {
+            logger.info('Cache hit for all event registration list', { traceId, category, count: JSON.parse(cashedEventList).length });
+            return JSON.parse(cashedEventList);
+        }
+
+        logger.info('Cache miss for all event registration list', { traceId, category });
+
         const rows = await registrationRepo.findAll(pool, category);
+
+        await redisClient.set("events:all", JSON.stringify(rows), {
+            EX: 60 * 60, // Caching for 1 hour
+        });
+
         logger.info('Registrations fetched', { traceId, category, count: rows.length });
         return rows;
     }
